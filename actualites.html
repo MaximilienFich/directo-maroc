@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Actualités & analyses - Directo Maroc</title>
+  <meta name="description" content="Actualités, analyses de marché et tendances du textile et du cuir à Casablanca." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="news">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-head__title" data-i18n="news_title"></h1>
+        <p class="page-head__lead" data-i18n="news_lead"></p>
+      </div>
+      <div class="chips news-filters" id="news-filters"></div>
+      <div class="news-grid" id="news-grid"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM, esc = DM.esc;
+    var filter = "all";
+
+    var ARTICLES = [
+      { cat: "cat_market", date: "2026-07-28", read: 5,
+        t_fr: "Le textile marocain vise à doubler ses exportations d'ici 2035",
+        t_en: "Moroccan textile aims to double exports by 2035",
+        e_fr: "Portée par le nearshoring européen, la filière habillement se fixe un cap ambitieux. Casablanca reste le premier bassin de production.",
+        e_en: "Driven by European nearshoring, the apparel industry sets an ambitious target. Casablanca remains the top production hub.",
+        b_fr: "La proximité avec l'Europe et des délais courts font du Maroc une alternative crédible à l'Asie pour la mode rapide. Les zones industrielles de Casablanca (Aïn Sebaâ, Sidi Bernoussi) concentrent une part importante des façonniers qui travaillent pour des marques européennes.",
+        b_en: "Proximity to Europe and short lead times make Morocco a credible alternative to Asia for fast fashion. Casablanca's industrial zones (Aïn Sebaâ, Sidi Bernoussi) host a large share of the manufacturers working for European brands." },
+      { cat: "cat_sector", date: "2026-07-15", read: 4,
+        t_fr: "Casablanca, premier bassin de la confection au Maroc",
+        t_en: "Casablanca, Morocco's leading garment cluster",
+        e_fr: "La capitale économique regroupe la majorité des unités de confection et de bonneterie du pays, du petit atelier à la grande usine intégrée.",
+        e_en: "The economic capital gathers most of the country's garment and knitwear units, from small workshops to large integrated plants.",
+        b_fr: "Directo Maroc référence 50 entreprises réparties dans une dizaine de quartiers industriels. La confection domine, suivie de la bonneterie et de la maroquinerie.",
+        b_en: "Directo Maroc lists 50 companies across a dozen industrial districts. Garment-making dominates, followed by knitwear and leather goods." },
+      { cat: "cat_export", date: "2026-06-30", read: 6,
+        t_fr: "Nearshoring : les façonniers casablancais gagnent des commandes",
+        t_en: "Nearshoring: Casablanca manufacturers win new orders",
+        e_fr: "Face aux tensions logistiques mondiales, les donneurs d'ordre européens raccourcissent leurs chaînes et se tournent vers le Maroc.",
+        e_en: "Facing global logistics tensions, European buyers shorten their supply chains and turn to Morocco.",
+        b_fr: "Le réassort rapide devient un avantage décisif. Les entreprises capables de produire de petites séries en quelques semaines tirent leur épingle du jeu.",
+        b_en: "Fast replenishment becomes a decisive advantage. Companies able to produce small runs within weeks come out ahead." },
+      { cat: "cat_market", date: "2026-06-12", read: 5,
+        t_fr: "Cuir et maroquinerie : une filière artisanale qui s'industrialise",
+        t_en: "Leather goods: a craft sector going industrial",
+        e_fr: "Entre savoir-faire traditionnel et exigences export, les ateliers de maroquinerie montent en gamme et en volume.",
+        e_en: "Between traditional know-how and export demands, leather workshops move upmarket and up in volume.",
+        b_fr: "La maroquinerie casablancaise combine main-d'œuvre qualifiée et intégration locale, de la tannerie à la finition. Plusieurs de ces ateliers visent désormais l'export.",
+        b_en: "Casablanca leather goods combine skilled labour and local integration, from tannery to finishing. Several of these workshops now target exports." },
+      { cat: "cat_company", date: "2026-05-20", read: 3,
+        t_fr: "Comprendre l'ICE, le RC et l'IF d'une entreprise marocaine",
+        t_en: "Understanding a Moroccan company's ICE, RC and IF",
+        e_fr: "Trois identifiants, trois usages. On explique ce que chaque numéro signifie et où le retrouver sur une fiche Directo Maroc.",
+        e_en: "Three identifiers, three uses. We explain what each number means and where to find it on a Directo Maroc profile.",
+        b_fr: "L'ICE identifie l'entreprise au niveau national (9 chiffres pour l'entité, 6 pour l'établissement). Le RC est le numéro du registre de commerce au tribunal. L'IF est l'identifiant fiscal.",
+        b_en: "The ICE identifies the company nationally (9 digits for the entity, 6 for the establishment). The RC is the trade-register number at the court. The IF is the tax identifier." },
+      { cat: "cat_sector", date: "2026-05-04", read: 4,
+        t_fr: "Aïn Sebaâ et Sidi Bernoussi, cœur industriel du textile",
+        t_en: "Aïn Sebaâ and Sidi Bernoussi, the textile industrial core",
+        e_fr: "Ces deux zones du nord-est de Casablanca abritent une densité rare d'usines textiles, logistique portuaire à l'appui.",
+        e_en: "These two north-eastern Casablanca zones hold a rare density of textile plants, backed by port logistics.",
+        b_fr: "La proximité du port de Casablanca et des grands axes facilite l'import de matières et l'export de produits finis. La carte le montre clairement.",
+        b_en: "Proximity to Casablanca port and major roads eases material imports and finished-goods exports. The map shows it clearly." }
+    ];
+
+    var CATS = ["all", "cat_market", "cat_sector", "cat_company", "cat_export"];
+
+    function fmtDate(d) { try { return new Date(d).toLocaleDateString(DM.lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
+
+    function renderFilters() {
+      document.getElementById("news-filters").innerHTML = CATS.map(function (c) {
+        var label = c === "all" ? DM.t("news_all") : DM.t(c);
+        return '<button class="chip' + (filter === c ? " is-active" : "") + '" data-cat="' + c + '">' + esc(label) + "</button>";
+      }).join("");
+      document.querySelectorAll("#news-filters .chip").forEach(function (b) {
+        b.addEventListener("click", function () { filter = b.getAttribute("data-cat"); renderFilters(); renderGrid(); });
+      });
+    }
+
+    function renderGrid() {
+      var L = DM.lang;
+      var list = ARTICLES.filter(function (a) { return filter === "all" || a.cat === filter; });
+      document.getElementById("news-grid").innerHTML = list.map(function (a, i) {
+        return '<article class="article-card" data-i="' + ARTICLES.indexOf(a) + '">' +
+          '<span class="article-card__cat">' + esc(DM.t(a.cat)) + "</span>" +
+          '<h3 class="article-card__title">' + esc(L === "fr" ? a.t_fr : a.t_en) + "</h3>" +
+          '<p class="article-card__excerpt">' + esc(L === "fr" ? a.e_fr : a.e_en) + "</p>" +
+          '<p class="article-card__excerpt article-body" style="display:none">' + esc(L === "fr" ? a.b_fr : a.b_en) + "</p>" +
+          '<div class="article-card__meta"><span>' + fmtDate(a.date) + " · " + a.read + " min</span>" +
+          '<span class="article-card__more" data-i18n="news_read">' + DM.t("news_read") + "</span></div></article>";
+      }).join("");
+      document.querySelectorAll("#news-grid .article-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          var body = card.querySelector(".article-body");
+          var more = card.querySelector(".article-card__more");
+          var open = body.style.display !== "none";
+          body.style.display = open ? "none" : "block";
+          more.textContent = open ? DM.t("news_read") : "−";
+        });
+      });
+    }
+
+    function boot() { renderFilters(); renderGrid(); }
+    if (document.readyState !== "loading") boot(); else document.addEventListener("DOMContentLoaded", boot);
+    DM.onLang(function () { DM.applyLang(); renderFilters(); renderGrid(); });
+  })();
+  </script>
+</body>
+</html>

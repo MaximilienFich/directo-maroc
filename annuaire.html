@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Annuaire des entreprises - Directo Maroc</title>
+  <meta name="description" content="Annuaire des entreprises Directo Maroc, triable par ordre alphabétique, secteur, ville, taille, chiffre d'affaires, capital et forme juridique." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="directory">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-head__title" data-i18n="dir_title"></h1>
+        <p class="page-head__lead" data-i18n="dir_lead"></p>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar__field toolbar__search">
+          <label class="label" data-i18n="dir_search_ph"></label>
+          <input class="field-input" id="dir-search" type="text" autocomplete="off" data-i18n-ph="dir_search_ph" />
+        </div>
+        <div class="toolbar__field">
+          <label class="label" data-i18n="dir_sortby"></label>
+          <select class="field-select" id="dir-sort"></select>
+        </div>
+        <div class="toolbar__field">
+          <label class="label" data-i18n="filter_sector"></label>
+          <select class="field-select" id="f-sector"></select>
+        </div>
+        <div class="toolbar__field">
+          <label class="label" data-i18n="filter_city"></label>
+          <select class="field-select" id="f-city"></select>
+        </div>
+        <div class="toolbar__field">
+          <label class="label" data-i18n="filter_form"></label>
+          <select class="field-select" id="f-form"></select>
+        </div>
+        <div class="toolbar__field">
+          <label class="label" data-i18n="filter_size"></label>
+          <select class="field-select" id="f-size"></select>
+        </div>
+        <button class="btn btn--ghost btn--sm" id="dir-reset" data-i18n="dir_reset"></button>
+      </div>
+      <div class="toolbar__count" id="dir-count"></div>
+
+      <div class="dir-head">
+        <div data-i18n="col_company"></div><div data-i18n="col_sector"></div><div data-i18n="col_city"></div>
+        <div data-i18n="col_form"></div><div data-i18n="col_created"></div><div data-i18n="col_size"></div>
+      </div>
+      <div id="dir-list"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM, esc = DM.esc;
+    var state = { q: "", sort: "alpha", sector: "", city: "", form: "", size: "" };
+    var m = location.search.match(/[?&]sort=(\w+)/); if (m) state.sort = m[1];
+
+    var SORTS = ["alpha", "sector", "created", "city", "size", "ca", "capital", "form"];
+    var CA_ORDER = ["Moins de 3 MDH", "3 à 10 MDH", "10 à 50 MDH", "50 à 200 MDH", "Plus de 200 MDH"];
+    var SIZE_ORDER = ["TPE", "PE", "ME", "GE"];
+    var grouped = { alpha: 1, sector: 1, city: 1, form: 1, ca: 1 };
+
+    function uniq(f) { var s = []; DM.companies.forEach(function (c) { var v = f(c); if (s.indexOf(v) < 0) s.push(v); }); return s; }
+
+    function fillSelects() {
+      var sortSel = document.getElementById("dir-sort");
+      sortSel.innerHTML = SORTS.map(function (s) { return '<option value="' + s + '">' + DM.t("sort_" + s) + "</option>"; }).join("");
+      sortSel.value = state.sort;
+      function opts(list) { return '<option value="">' + DM.t("filter_all") + "</option>" + list.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + "</option>"; }).join(""); }
+      document.getElementById("f-sector").innerHTML = opts(uniq(function (c) { return c.sector; }).sort());
+      document.getElementById("f-city").innerHTML = opts(uniq(function (c) { return c.quartier; }).sort());
+      document.getElementById("f-form").innerHTML = opts(uniq(function (c) { return c.form; }).sort());
+      document.getElementById("f-size").innerHTML = opts(uniq(function (c) { return c.sizeClass; }));
+      document.getElementById("f-sector").value = state.sector;
+      document.getElementById("f-city").value = state.city;
+      document.getElementById("f-form").value = state.form;
+      document.getElementById("f-size").value = state.size;
+    }
+
+    function isLetter(ch) { return !!ch && /[a-zA-ZÀ-ÿ]/.test(ch); }
+    function alphaCmp(a, b) {
+      var al = isLetter(a.name.trim()[0]), bl = isLetter(b.name.trim()[0]);
+      if (al !== bl) return al ? -1 : 1;                                   // lettres d'abord, "Autre" à la fin
+      return a.name.localeCompare(b.name, undefined, { numeric: true });   // ordre naturel (chiffres croissants)
+    }
+    function groupKey(c) {
+      switch (state.sort) {
+        case "alpha": var ch = c.name.trim()[0]; return isLetter(ch) ? ch.toUpperCase() : DM.t("group_other");
+        case "sector": return c.sector;
+        case "city": return c.quartier;
+        case "form": return c.formLong;
+        case "ca": return c.caTranche;
+        default: return "";
+      }
+    }
+    function cmp(a, b) {
+      switch (state.sort) {
+        case "created": return DM.yearOf(b) - DM.yearOf(a);
+        case "size": return b.effectif - a.effectif;
+        case "capital": return b.capital - a.capital;
+        case "ca": return CA_ORDER.indexOf(b.caTranche) - CA_ORDER.indexOf(a.caTranche) || a.name.localeCompare(b.name);
+        case "sector": return a.sector.localeCompare(b.sector) || a.name.localeCompare(b.name);
+        case "city": return a.quartier.localeCompare(b.quartier) || a.name.localeCompare(b.name);
+        case "form": return a.form.localeCompare(b.form) || a.name.localeCompare(b.name);
+        default: return alphaCmp(a, b);
+      }
+    }
+
+    function rowHTML(c) {
+      return '<a class="dir-row" href="entreprise.html?id=' + c.id + '">' +
+        '<div><div class="dir-row__name">' + esc(c.name) + '</div><div class="dir-row__ice">ICE ' + esc(c.ice) + "</div></div>" +
+        '<div class="dir-row__cell"><span class="k">' + DM.t("col_sector") + '</span><span class="pill-sector">' + esc(c.sector) + "</span></div>" +
+        '<div class="dir-row__cell"><span class="k">' + DM.t("col_city") + "</span>" + esc(c.quartier) + "</div>" +
+        '<div class="dir-row__cell"><span class="k">' + DM.t("col_form") + "</span>" + esc(c.form) + "</div>" +
+        '<div class="dir-row__cell"><span class="k">' + DM.t("col_created") + "</span>" + DM.yearOf(c) + "</div>" +
+        '<div class="dir-row__cell"><span class="k">' + DM.t("col_size") + "</span>" + esc(c.effectif) + "</div></a>";
+    }
+
+    function render() {
+      var list = DM.companies.filter(function (c) {
+        if (state.sector && c.sector !== state.sector) return false;
+        if (state.city && c.quartier !== state.city) return false;
+        if (state.form && c.form !== state.form) return false;
+        if (state.size && c.sizeClass !== state.size) return false;
+        if (state.q) {
+          var q = state.q.toLowerCase();
+          if (!(c.name.toLowerCase().indexOf(q) > -1 || c.ice.indexOf(q) > -1 || c.activity.toLowerCase().indexOf(q) > -1 || c.quartier.toLowerCase().indexOf(q) > -1)) return false;
+        }
+        return true;
+      }).slice().sort(cmp);
+
+      document.getElementById("dir-count").innerHTML = "<b>" + list.length + "</b> " + DM.t("dir_showing");
+      var html = "", lastGroup = null;
+      list.forEach(function (c) {
+        if (grouped[state.sort]) {
+          var g = groupKey(c);
+          if (g !== lastGroup) { html += '<div class="alpha-letter">' + esc(g) + "</div>"; lastGroup = g; }
+        }
+        html += rowHTML(c);
+      });
+      document.getElementById("dir-list").innerHTML = html || '<div class="toolbar__count">' + DM.t("no_results") + "</div>";
+    }
+
+    function wire() {
+      document.getElementById("dir-search").addEventListener("input", function (e) { state.q = e.target.value.trim(); render(); });
+      document.getElementById("dir-sort").addEventListener("change", function (e) { state.sort = e.target.value; render(); });
+      document.getElementById("f-sector").addEventListener("change", function (e) { state.sector = e.target.value; render(); });
+      document.getElementById("f-city").addEventListener("change", function (e) { state.city = e.target.value; render(); });
+      document.getElementById("f-form").addEventListener("change", function (e) { state.form = e.target.value; render(); });
+      document.getElementById("f-size").addEventListener("change", function (e) { state.size = e.target.value; render(); });
+      document.getElementById("dir-reset").addEventListener("click", function () {
+        state = { q: "", sort: "alpha", sector: "", city: "", form: "", size: "" };
+        document.getElementById("dir-search").value = ""; fillSelects(); render();
+      });
+    }
+
+    function boot() { fillSelects(); wire(); render(); }
+    if (document.readyState !== "loading") boot(); else document.addEventListener("DOMContentLoaded", boot);
+    DM.onLang(function () { DM.applyLang(); fillSelects(); render(); });
+  })();
+  </script>
+</body>
+</html>

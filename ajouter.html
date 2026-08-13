@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Référencer mon entreprise - Directo Maroc</title>
+  <meta name="description" content="Ajoutez votre entreprise à l'annuaire Directo Maroc. Les mêmes informations que celles affichées sur chaque fiche." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="add">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap" style="max-width:900px">
+      <div class="page-head">
+        <h1 class="page-head__title" data-i18n="add_title"></h1>
+        <p class="page-head__lead" data-i18n="add_lead"></p>
+      </div>
+
+      <form id="add-form" novalidate>
+        <fieldset class="form-fieldset">
+          <legend data-i18n="add_g_identity"></legend>
+          <div class="form-grid">
+            <div class="form-group col-2"><label class="label" data-i18n="lbl_name"></label><input class="field-input" name="name" required /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_form"></label><select class="field-select" name="form" id="sel-form"></select></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_ice"></label><input class="field-input" name="ice" inputmode="numeric" placeholder="000000000000000" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_rc"></label><input class="field-input" name="rc" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_if"></label><input class="field-input" name="if" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_tp"></label><input class="field-input" name="tp" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_cnss"></label><input class="field-input" name="cnss" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_capital"></label><input class="field-input" name="capital" placeholder="MAD" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_created"></label><input class="field-input" name="created" placeholder="JJ/MM/AAAA" /></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend data-i18n="add_g_activity"></legend>
+          <div class="form-grid">
+            <div class="form-group col-2"><label class="label" data-i18n="lbl_activity_main"></label><input class="field-input" name="activity" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_nma"></label><input class="field-input" name="nma" placeholder="1413" /></div>
+            <div class="form-group"><label class="label" data-i18n="filter_sector"></label><select class="field-select" name="sector" id="sel-sector"></select></div>
+            <div class="form-group col-2"><label class="label" data-i18n="lbl_convention"></label><input class="field-input" name="convention" /></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend data-i18n="add_g_size"></legend>
+          <div class="form-grid">
+            <div class="form-group"><label class="label" data-i18n="lbl_effectif"></label><input class="field-input" name="effectif" inputmode="numeric" /></div>
+            <div class="form-group"><label class="label" data-i18n="lbl_ca"></label><select class="field-select" name="ca" id="sel-ca"></select></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend data-i18n="add_g_leaders"></legend>
+          <div class="form-grid">
+            <div class="form-group"><label class="label" data-i18n="add_dir_name"></label><input class="field-input" name="dir_name" /></div>
+            <div class="form-group"><label class="label" data-i18n="add_dir_role"></label><input class="field-input" name="dir_role" /></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend data-i18n="add_g_estab"></legend>
+          <div class="form-grid">
+            <div class="form-group col-2"><label class="label" data-i18n="lbl_address"></label><input class="field-input" name="address" /></div>
+            <div class="form-group"><label class="label" data-i18n="add_quartier"></label><input class="field-input" name="quartier" /></div>
+            <div class="form-group"><label class="label" data-i18n="add_city"></label><input class="field-input" name="city" value="Casablanca" /></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-fieldset">
+          <legend data-i18n="add_g_contact"></legend>
+          <div class="form-grid">
+            <div class="form-group"><label class="label" data-i18n="add_contact_email"></label><input class="field-input" type="email" name="email" /></div>
+            <div class="form-group"><label class="label"><span data-i18n="add_contact_phone"></span> <span class="opt">(<span data-i18n="add_optional"></span>)</span></label><input class="field-input" name="phone" /></div>
+            <div class="form-group col-2"><label class="label"><span data-i18n="add_website"></span> <span class="opt">(<span data-i18n="add_optional"></span>)</span></label><input class="field-input" name="website" placeholder="https://" /></div>
+          </div>
+        </fieldset>
+
+        <div class="form-actions">
+          <button class="btn btn--primary" type="submit" data-i18n="add_submit"></button>
+          <p class="note-banner" style="flex:1;min-width:240px;margin:0" data-i18n="add_note"></p>
+        </div>
+        <div class="form-msg" id="add-msg" data-i18n="add_ok"></div>
+      </form>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM, esc = DM.esc;
+    var FORMS = ["SARL", "SARL AU", "SA", "SAS", "SNC", "Auto-entrepreneur"];
+    var SECTORS = ["Confection", "Bonneterie", "Textile", "Cuir", "Fournitures"];
+    var CA = ["Moins de 3 MDH", "3 à 10 MDH", "10 à 50 MDH", "50 à 200 MDH", "Plus de 200 MDH"];
+
+    function fill() {
+      function opts(list) { return '<option value="">' + DM.t("add_choose") + "</option>" + list.map(function (v) { return '<option>' + esc(v) + "</option>"; }).join(""); }
+      document.getElementById("sel-form").innerHTML = opts(FORMS);
+      document.getElementById("sel-sector").innerHTML = opts(SECTORS);
+      document.getElementById("sel-ca").innerHTML = opts(CA);
+    }
+    function boot() {
+      fill();
+      document.getElementById("add-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var msg = document.getElementById("add-msg");
+        msg.classList.add("is-on");
+        msg.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    }
+    if (document.readyState !== "loading") boot(); else document.addEventListener("DOMContentLoaded", boot);
+    DM.onLang(function () { DM.applyLang(); fill(); });
+  })();
+  </script>
+</body>
+</html>
