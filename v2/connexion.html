@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Se connecter - Directo Maroc</title>
+  <meta name="description" content="Connectez-vous ou créez un compte Directo Maroc pour suivre des entreprises et revendiquer votre fiche." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="login">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap">
+      <div class="auth-wrap">
+        <div class="auth-card">
+          <div class="auth-tabs">
+            <button class="auth-tab is-active" data-pane="login" data-i18n="log_title"></button>
+            <button class="auth-tab" data-pane="register" data-i18n="reg_title"></button>
+          </div>
+
+          <div class="pane is-active" id="pane-login">
+            <h1 class="auth-title" data-i18n="log_title"></h1>
+            <p class="auth-sub" data-i18n="log_sub"></p>
+            <form id="form-login">
+              <div class="auth-field"><label class="label" data-i18n="log_email"></label><input class="field-input" id="log-email" type="email" required /></div>
+              <div class="auth-field"><label class="label" data-i18n="log_pass"></label><input class="field-input" type="password" required /></div>
+              <button class="btn btn--primary" type="submit" data-i18n="log_btn"></button>
+            </form>
+            <p class="auth-alt"><span data-i18n="log_have"></span> <a href="#" data-pane-link="register" data-i18n="reg_title"></a></p>
+          </div>
+
+          <div class="pane" id="pane-register">
+            <h1 class="auth-title" data-i18n="reg_title"></h1>
+            <p class="auth-sub" data-i18n="reg_sub"></p>
+            <form id="form-register">
+              <div class="auth-field"><label class="label" data-i18n="reg_name"></label><input class="field-input" id="reg-name" required /></div>
+              <div class="auth-field"><label class="label" data-i18n="log_email"></label><input class="field-input" id="reg-email" type="email" required /></div>
+              <div class="auth-field"><label class="label" data-i18n="log_pass"></label><input class="field-input" type="password" required /></div>
+              <div class="auth-field"><label class="label" data-i18n="reg_type"></label>
+                <select class="field-select" id="reg-type"></select></div>
+              <button class="btn btn--primary" type="submit" data-i18n="reg_btn"></button>
+            </form>
+            <p class="auth-alt"><a href="#" data-pane-link="login" data-i18n="log_title"></a></p>
+          </div>
+
+          <p class="auth-note" data-i18n="log_demo"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM;
+    function show(name) {
+      document.querySelectorAll(".pane").forEach(function (p) { p.classList.toggle("is-active", p.id === "pane-" + name); });
+      document.querySelectorAll(".auth-tab").forEach(function (t) { t.classList.toggle("is-active", t.getAttribute("data-pane") === name); });
+    }
+    function fillType() {
+      document.getElementById("reg-type").innerHTML =
+        '<option>' + DM.t("reg_type_buyer") + "</option><option>" + DM.t("reg_type_owner") + "</option><option>" + DM.t("reg_type_other") + "</option>";
+    }
+    function nextUrl() { var m = location.search.match(/[?&]next=([^&]+)/); return m ? decodeURIComponent(m[1]) : "index.html"; }
+    function boot() {
+      fillType();
+      if (/[?&]tab=register/.test(location.search)) show("register");
+      document.querySelectorAll(".auth-tab").forEach(function (t) { t.addEventListener("click", function () { show(t.getAttribute("data-pane")); }); });
+      document.querySelectorAll("[data-pane-link]").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); show(a.getAttribute("data-pane-link")); }); });
+      document.getElementById("form-login").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var email = document.getElementById("log-email").value.trim();
+        DM.setUser({ name: email.split("@")[0], email: email, type: "buyer" });
+        location.href = nextUrl();
+      });
+      document.getElementById("form-register").addEventListener("submit", function (e) {
+        e.preventDefault();
+        DM.setUser({
+          name: document.getElementById("reg-name").value.trim(),
+          email: document.getElementById("reg-email").value.trim(),
+          type: document.getElementById("reg-type").value
+        });
+        location.href = nextUrl();
+      });
+    }
+    if (document.readyState !== "loading") boot(); else document.addEventListener("DOMContentLoaded", boot);
+    DM.onLang(function () { DM.applyLang(); fillType(); });
+  })();
+  </script>
+</body>
+</html>

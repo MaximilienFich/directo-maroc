@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fiche entreprise - Directo Maroc</title>
+  <meta name="description" content="Fiche technique détaillée d'une entreprise marocaine : identité légale, ICE, RC, identifiants fiscaux, capital, dirigeants, effectif, chiffre d'affaires et établissements." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="directory">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap" id="fiche-root"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal__head">
+        <button class="modal__close" id="modal-close" aria-label="Fermer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+        <h2 class="modal__title" id="modal-title"></h2>
+        <p class="modal__intro" id="modal-intro"></p>
+      </div>
+      <div class="modal__body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="assets/leaflet/leaflet.js"></script>
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM, esc = DM.esc, fmt = DM.fmtMAD;
+    function id() { var m = location.search.match(/[?&]id=(\d+)/); return m ? +m[1] : null; }
+    var c = DM.company(id());
+    var miniMap = null;
+
+    function tag() { return ""; }
+    function row(k, v, opt) {
+      opt = opt || {};
+      return '<div class="datarow' + (opt.full ? " datarow--full" : "") + '">' +
+        '<div class="datarow__k">' + k + "</div>" +
+        '<div class="datarow__v' + (opt.mono ? " mono" : "") + '">' + v + (opt.verify ? tag() : "") + "</div></div>";
+    }
+    function statusBadge(status) {
+      var active = /activ|En activité/i.test(status);
+      return '<span class="status-badge ' + (active ? "status-active" : "status-closed") + '"><span class="dot"></span>' + esc(status) + "</span>";
+    }
+    function initials(name) { return name.split(" ").slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase(); }
+
+    function render() {
+      var root = document.getElementById("fiche-root");
+      if (!c) { root.innerHTML = '<div class="page-head"><h1 class="page-head__title">404</h1><p class="page-head__lead">' + DM.t("no_results") + ' <a href="annuaire.html" style="color:var(--accent-bright)">' + DM.t("back_dir") + "</a></p></div>"; return; }
+      document.title = c.name + " - Directo Maroc";
+      var T = DM.t;
+      var claim = DM.getClaim(c.id), ov = DM.getOverride(c.id);
+      var verified = claim && claim.status === "verified";
+
+      var legal = row(T("lbl_ice"), esc(c.ice), { mono: true, verify: true }) +
+        row(T("lbl_rc"), esc(c.rc) + " · " + esc(c.rcTribunal), { verify: true }) +
+        row(T("lbl_if"), esc(c["if"]), { mono: true, verify: true }) +
+        row(T("lbl_tp"), esc(c.tp), { mono: true, verify: true }) +
+        row(T("lbl_cnss"), esc(c.cnss), { mono: true, verify: true }) +
+        row(T("lbl_lei"), c.lei ? esc(c.lei) : '<span style="color:var(--faint)">' + T("na") + "</span>", { mono: !!c.lei, verify: !!c.lei }) +
+        row(T("lbl_form"), esc(c.formLong), { verify: true }) +
+        row(T("lbl_capital"), fmt(c.capital), { verify: true }) +
+        row(T("lbl_created"), esc(c.created), { verify: true }) +
+        row(T("lbl_tva"), esc(c.tvaRegime), { verify: true }) +
+        row(T("lbl_close"), esc(c.fiscalClose));
+
+      var activity = row(T("lbl_activity_main"), esc(c.activityMain), { full: true }) +
+        row(T("lbl_nma"), esc(c.nma) + " · " + esc(c.nmaLabel), { full: true }) +
+        row(T("lbl_domain"), esc(c.domain)) +
+        row(T("lbl_exercise"), esc(c.exerciseForms)) +
+        row(T("lbl_convention"), esc(c.convention), { full: true });
+
+      var size = row(T("lbl_effectif"), esc(c.effectif) + " " + T("salaries"), { verify: true }) +
+        row(T("lbl_size"), esc(c.sizeClass), { verify: true }) +
+        row(T("lbl_ca"), esc(c.caTranche), { verify: true }) +
+        row(T("lbl_capital"), fmt(c.capital), { verify: true });
+
+      var leaders = (c.dirigeants || []).map(function (d) {
+        return '<div class="leader"><div class="leader__av">' + esc(initials(d.name)) + "</div>" +
+          '<div><div class="leader__name">' + esc(d.name) + '</div><div class="leader__role">' + esc(d.role) + "</div></div></div>";
+      }).join("");
+
+      var estabs = (c.etablissements || []).map(function (e) {
+        var dates = T("estab_created") + " : " + esc(e.created) + (e.closed ? " &nbsp;·&nbsp; " + T("estab_closedon") + " : " + esc(e.closed) : "");
+        var loc = e.address === e.quartier ? esc(e.address) : esc(e.address) + ", " + esc(e.quartier);
+        return '<div class="estab"><div class="estab__head"><div class="estab__type">' + esc(e.type) + "</div>" + statusBadge(e.status === "En activité" ? T("estab_active") : T("estab_closed")) + "</div>" +
+          '<div class="estab__ice">ICE ' + esc(e.ice) + "</div>" +
+          '<div class="estab__addr">' + loc + ", " + esc(e.city) + " · " + esc(e.region) + "</div>" +
+          '<div class="estab__dates">' + dates + "</div></div>";
+      }).join("");
+
+      var aside = row(T("lbl_status"), statusBadge(c.status)) +
+        row(T("lbl_address"), esc(c.address) + ", " + esc(c.quartier)) +
+        row(T("add_city"), esc(c.city)) +
+        row(T("lbl_region"), esc(c.region)) +
+        row(T("lbl_effectif"), esc(c.effectif) + " " + T("salaries"), { verify: true }) +
+        row(T("lbl_created"), esc(c.created), { verify: true });
+
+      root.innerHTML =
+        '<div class="breadcrumb"><a href="index.html" data-i18n="nav_home">' + T("nav_home") + '</a> / <a href="annuaire.html" data-i18n="nav_directory">' + T("nav_directory") + "</a> / " + esc(c.name) + "</div>" +
+        '<div class="fiche__top">' +
+          '<div class="fiche__sector">' + esc(c.sector) + " · " + esc(c.city) + "</div>" +
+          '<h1 class="fiche__name">' + esc(c.name) + "</h1>" +
+          '<div class="fiche__badges">' + statusBadge(c.status) +
+            '<span class="badge">' + esc(c.form) + "</span>" +
+            '<span class="badge">' + esc(c.sizeClass) + "</span>" +
+            '<span class="badge">' + esc(c.effectif) + " " + T("salaries") + "</span>" +
+            (verified ? '<span class="claim-badge"><span class="dot"></span>' + T("claim_verified_badge") + "</span>" : "") + "</div>" +
+        "</div>" +
+        claimStripHTML(claim, DM.getUser()) +
+        '<div class="fiche__grid"><div>' +
+          '<div class="card"><div class="card__title"><span data-i18n="sec_legal">' + T("sec_legal") + '</span></div><p class="card__hint">' + T("ice_help") + '</p><div class="datalist">' + legal + "</div></div>" +
+          '<div class="card"><div class="card__title"><span data-i18n="sec_activity">' + T("sec_activity") + '</span></div><div class="datalist">' + activity + "</div></div>" +
+          '<div class="card"><div class="card__title"><span data-i18n="sec_size">' + T("sec_size") + '</span></div><div class="datalist">' + size + "</div></div>" +
+          '<div class="card"><div class="card__title"><span data-i18n="sec_leaders">' + T("sec_leaders") + '</span></div><p class="card__hint">' + T("verify") + '</p><div class="leaders">' + leaders + "</div></div>" +
+          '<div class="card"><div class="card__title"><span data-i18n="sec_estab">' + T("sec_estab") + "</span> · " + (c.etablissements || []).length + '</div><div>' + estabs + "</div></div>" +
+          overrideCardHTML(ov) +
+          '<div class="note-banner">' + T("sheet_note") + "</div>" +
+        "</div><div><div class=\"aside-card\"><div id=\"fiche-map\"></div><div class=\"aside-card__body\"><div class=\"datalist\">" + aside + "</div></div></div></div></div>";
+
+      if (window.L && !miniMap) {
+        miniMap = L.map("fiche-map", { zoomControl: false, scrollWheelZoom: false, attributionControl: false }).setView([c.lat, c.lng], 13);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19 }).addTo(miniMap);
+        L.marker([c.lat, c.lng], { icon: L.divIcon({ className: "pin-wrap", html: '<div class="pin"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }) }).addTo(miniMap);
+      }
+      wireClaim();
+    }
+
+    function claimStripHTML(claim, user) {
+      var T = DM.t;
+      var isOwner = claim && user && claim.by && user.email === claim.by;
+      if (claim && claim.status === "verified") {
+        if (isOwner) {
+          return '<div class="claim-strip"><div class="claim-strip__text"><span class="claim-badge"><span class="dot"></span>' + T("claim_owner") + "</span></div>" +
+            '<div class="claim-strip__actions"><button class="btn btn--primary btn--sm" id="btn-owner">' + T("owner_edit") + "</button></div></div>";
+        }
+        var pub = DM.lang === "fr" ? "Fiche revendiquée et vérifiée par l'entreprise." : "Profile claimed and verified by the company.";
+        return '<div class="claim-strip"><div class="claim-strip__text"><span class="claim-badge"><span class="dot"></span>' + pub + "</span></div></div>";
+      }
+      if (claim && claim.status === "pending" && isOwner) {
+        return '<div class="claim-strip"><div class="claim-strip__text"><span class="claim-badge"><span class="dot"></span>' + T("claim_pending") + "</span></div>" +
+          '<div class="claim-strip__actions"><span class="link-sim" id="btn-sim">' + T("claim_sim") + "</span></div></div>";
+      }
+      var prompt = DM.lang === "fr" ? "Vous représentez cette entreprise ?" : DM.lang === "ar" ? "واش نتا كتمثّل هاد الشركة؟" : "Do you represent this company?";
+      return '<div class="claim-strip"><div class="claim-strip__text">' + prompt + "</div>" +
+        '<div class="claim-strip__actions"><button class="btn btn--ghost btn--sm" id="btn-claim">' + DM.ICON.user + "<span>" + T("claim_btn") + "</span></button></div></div>";
+    }
+
+    function overrideCardHTML(ov) {
+      if (!ov) return "";
+      var T = DM.t, rows = "";
+      if (ov.desc) rows += '<div class="datarow datarow--full"><div class="datarow__k">' + T("own_desc") + '</div><div class="datarow__v" style="font-family:var(--font-body);font-weight:400;color:var(--muted)">' + esc(ov.desc) + "</div></div>";
+      if (ov.email) rows += row(T("own_email"), esc(ov.email));
+      if (ov.phone) rows += row(T("own_phone"), esc(ov.phone));
+      if (ov.website) rows += '<div class="datarow"><div class="datarow__k">' + T("own_website") + '</div><div class="datarow__v"><a href="' + esc(ov.website) + '" target="_blank" rel="noopener" style="color:var(--accent-bright)">' + esc(ov.website) + "</a></div></div>";
+      if (!rows) return "";
+      return '<div class="card"><div class="card__title"><span>' + T("claim_added") + '</span></div><div class="datalist">' + rows + "</div></div>";
+    }
+
+    function wireClaim() {
+      var b;
+      if (b = document.getElementById("btn-claim")) b.addEventListener("click", openClaimModal);
+      if (b = document.getElementById("btn-sim")) b.addEventListener("click", function () { DM.setClaim(c.id, { status: "verified", by: (DM.getUser() || {}).email, date: Date.now() }); render(); DM.applyLang(); });
+      if (b = document.getElementById("btn-owner")) b.addEventListener("click", openOwnerModal);
+    }
+
+    function openModal(title, intro, bodyHtml) {
+      document.getElementById("modal-title").textContent = title;
+      document.getElementById("modal-intro").textContent = intro || "";
+      document.getElementById("modal-body").innerHTML = bodyHtml;
+      document.getElementById("modal-overlay").classList.add("is-open");
+    }
+    function closeModal() { document.getElementById("modal-overlay").classList.remove("is-open"); }
+
+    function openClaimModal() {
+      var user = DM.getUser(), T = DM.t;
+      if (!user) { location.href = "connexion.html?next=" + encodeURIComponent("entreprise.html?id=" + c.id + "&claim=1"); return; }
+      var body =
+        '<div class="modal__field"><label class="label">' + T("claim_role") + '</label><input class="field-input" id="cl-role"></div>' +
+        '<div class="modal__field"><label class="label">' + T("claim_email") + '</label><input class="field-input" id="cl-email" type="email" value="' + esc(user.email || "") + '"></div>' +
+        '<label class="checkline"><input type="checkbox" id="cl-confirm"><span>' + T("claim_confirm") + "</span></label>" +
+        '<div class="modal__actions"><button class="btn btn--primary" id="cl-submit" disabled>' + T("claim_submit") + "</button>" +
+        '<button class="btn btn--ghost" id="cl-cancel">' + T("claim_cancel") + "</button></div>";
+      openModal(T("claim_title"), T("claim_intro"), body);
+      document.getElementById("cl-confirm").addEventListener("change", function (e) { document.getElementById("cl-submit").disabled = !e.target.checked; });
+      document.getElementById("cl-cancel").addEventListener("click", closeModal);
+      document.getElementById("cl-submit").addEventListener("click", function () {
+        DM.setClaim(c.id, { status: "pending", by: user.email, role: document.getElementById("cl-role").value, date: Date.now() });
+        closeModal(); render(); DM.applyLang();
+      });
+    }
+
+    function openOwnerModal() {
+      var T = DM.t, ov = DM.getOverride(c.id) || {};
+      var body =
+        '<div class="modal__field"><label class="label">' + T("own_desc") + '</label><textarea class="field-textarea" id="ow-desc">' + esc(ov.desc || "") + "</textarea></div>" +
+        '<div class="modal__field"><label class="label">' + T("own_email") + '</label><input class="field-input" id="ow-email" value="' + esc(ov.email || "") + '"></div>' +
+        '<div class="modal__field"><label class="label">' + T("own_phone") + '</label><input class="field-input" id="ow-phone" value="' + esc(ov.phone || "") + '"></div>' +
+        '<div class="modal__field"><label class="label">' + T("own_website") + '</label><input class="field-input" id="ow-web" placeholder="https://" value="' + esc(ov.website || "") + '"></div>' +
+        '<div class="modal__actions"><button class="btn btn--primary" id="ow-save">' + T("owner_save") + "</button>" +
+        '<button class="btn btn--ghost" id="ow-cancel">' + T("claim_cancel") + "</button></div>";
+      openModal(T("owner_edit"), "", body);
+      document.getElementById("ow-cancel").addEventListener("click", closeModal);
+      document.getElementById("ow-save").addEventListener("click", function () {
+        DM.setOverride(c.id, { desc: document.getElementById("ow-desc").value.trim(), email: document.getElementById("ow-email").value.trim(), phone: document.getElementById("ow-phone").value.trim(), website: document.getElementById("ow-web").value.trim() });
+        closeModal(); render(); DM.applyLang();
+      });
+    }
+
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("modal-overlay").addEventListener("click", function (e) { if (e.target.id === "modal-overlay") closeModal(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeModal(); });
+
+    DM.onLang(function () { if (miniMap) { miniMap.remove(); miniMap = null; } render(); DM.applyLang(); });
+    render();
+    if (c && /[?&]claim=1/.test(location.search) && DM.getUser() && !(DM.getClaim(c.id))) openClaimModal();
+  })();
+  </script>
+</body>
+</html>

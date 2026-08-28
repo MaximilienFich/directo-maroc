@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Classements & palmarès - Directo Maroc</title>
+  <meta name="description" content="Palmarès des entreprises : plus gros effectifs, plus récentes, capital social le plus élevé, chiffre d'affaires estimé." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="rankings">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-head__title" data-i18n="rank_title"></h1>
+        <p class="page-head__lead" data-i18n="rank_lead"></p>
+      </div>
+      <div class="rank-grid" id="rank-grid"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM, esc = DM.esc;
+    var CA_ORDER = ["Moins de 3 MDH", "3 à 10 MDH", "10 à 50 MDH", "50 à 200 MDH", "Plus de 200 MDH"];
+
+    function card(titleKey, subKey, rows) {
+      return '<div class="rank-card"><div class="rank-card__title" data-i18n="' + titleKey + '">' + DM.t(titleKey) + "</div>" +
+        '<div class="rank-card__sub">' + esc(subKey) + "</div>" + rows + "</div>";
+    }
+    function rows(list, valueFn, subFn) {
+      return list.map(function (c, i) {
+        return '<a class="rank-row" href="entreprise.html?id=' + c.id + '">' +
+          '<div class="rank-row__pos' + (i < 3 ? " top" : "") + '">' + (i + 1) + "</div>" +
+          '<div><div class="rank-row__name">' + esc(c.name) + '</div><div class="rank-row__sub">' + esc(subFn(c)) + "</div></div>" +
+          '<div class="rank-row__val">' + valueFn(c) + "</div></a>";
+      }).join("");
+    }
+
+    function render() {
+      var cs = DM.companies.slice();
+      var bySize = cs.slice().sort(function (a, b) { return b.effectif - a.effectif; }).slice(0, 8);
+      var byNew = cs.slice().sort(function (a, b) { return DM.yearOf(b) - DM.yearOf(a); }).slice(0, 8);
+      var byCap = cs.slice().sort(function (a, b) { return b.capital - a.capital; }).slice(0, 8);
+      var byCA = cs.slice().sort(function (a, b) { return (CA_ORDER.indexOf(b.caTranche) - CA_ORDER.indexOf(a.caTranche)) || (b.effectif - a.effectif); }).slice(0, 8);
+
+      document.getElementById("rank-grid").innerHTML =
+        card("rank_size", DM.t("lbl_effectif"), rows(bySize, function (c) { return esc(c.effectif); }, function (c) { return c.sector + " · " + c.city; })) +
+        card("rank_new", DM.t("lbl_created"), rows(byNew, function (c) { return DM.yearOf(c); }, function (c) { return c.sector + " · " + c.city; })) +
+        card("rank_capital", DM.t("lbl_capital"), rows(byCap, function (c) { return '<span style="font-size:.85rem">' + DM.fmtMAD(c.capital) + "</span>"; }, function (c) { return c.form + " · " + c.city; })) +
+        card("rank_ca", DM.t("lbl_ca"), rows(byCA, function (c) { return '<span style="font-size:.8rem">' + esc(c.caTranche) + "</span>"; }, function (c) { return c.sector + " · " + c.effectif + " " + DM.t("salaries"); }));
+    }
+
+    function boot() { render(); }
+    if (document.readyState !== "loading") boot(); else document.addEventListener("DOMContentLoaded", boot);
+    DM.onLang(function () { DM.applyLang(); render(); });
+  })();
+  </script>
+</body>
+</html>
