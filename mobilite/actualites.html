@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Actualités & analyses - Directo Maroc</title>
+  <meta name="description" content="Actualités, analyses et tendances de la mobilité à Casablanca et Rabat." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Inter+Tight:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=3" />
+</head>
+<body data-page="news">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav" id="site-header"></header>
+
+  <main class="page">
+    <div class="wrap">
+      <div class="page-head">
+        <h1 class="page-head__title" data-i18n="news_title"></h1>
+        <p class="page-head__lead" data-i18n="news_lead"></p>
+      </div>
+      <div class="chips news-filters" id="news-filters"></div>
+      <div class="news-grid" id="news-grid"></div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="data/companies.js?v=3"></script>
+  <script src="assets/site.js?v=3"></script>
+  <script>
+  (function () {
+    var DM = window.DM, esc = DM.esc;
+    var filter = "all";
+
+    var ARTICLES = [
+      { cat: "cat_market", date: "2026-08-26", read: 5,
+        t_fr: "Casablanca et Rabat accélèrent sur les transports en commun",
+        t_en: "Casablanca and Rabat step up public transport",
+        e_fr: "Extensions de tramway, nouvelles lignes de bus à haut niveau de service : les deux villes densifient leurs réseaux.",
+        e_en: "Tramway extensions and bus rapid transit lines: both cities are densifying their networks.",
+        b_fr: "Casablanca poursuit le déploiement de son tramway et de ses lignes de busway, tandis que le réseau Rabat-Salé étend sa couverture. Ces chantiers structurent tout un écosystème d'exploitants, de mainteneurs et de sous-traitants référencés ici.",
+        b_en: "Casablanca continues rolling out its tramway and busway lines, while the Rabat-Salé network extends its coverage. These projects support a whole ecosystem of operators, maintenance firms and subcontractors listed here." },
+      { cat: "cat_sector", date: "2026-08-12", read: 4,
+        t_fr: "VTC : un marché qui se structure entre Casablanca et Rabat",
+        t_en: "Ride-hailing: a market taking shape between Casablanca and Rabat",
+        e_fr: "Applications internationales et acteurs locaux se partagent une demande urbaine en forte croissance.",
+        e_en: "International apps and local players share a fast-growing urban demand.",
+        b_fr: "La mobilité à la demande s'installe dans les usages des deux capitales, économique et administrative. Le cadre réglementaire reste le principal sujet de discussion entre opérateurs, chauffeurs et autorités.",
+        b_en: "On-demand mobility is settling into daily habits in both the economic and administrative capitals. Regulation remains the main topic between operators, drivers and authorities." },
+      { cat: "cat_market", date: "2026-07-29", read: 6,
+        t_fr: "Livraison du dernier kilomètre : la bataille se joue en ville",
+        t_en: "Last-mile delivery: the battle is fought in the city",
+        e_fr: "E-commerce et livraison de repas font exploser les flux urbains, avec de nouveaux modèles logistiques.",
+        e_en: "E-commerce and food delivery are driving urban flows, with new logistics models.",
+        b_fr: "Entre messagerie express, coursiers à deux-roues et points relais, les opérateurs cherchent le bon équilibre entre rapidité, coût et congestion. Casablanca concentre l'essentiel des volumes.",
+        b_en: "Between express couriers, two-wheeler riders and pickup points, operators seek the right balance between speed, cost and congestion. Casablanca concentrates most volumes." },
+      { cat: "cat_company", date: "2026-07-10", read: 3,
+        t_fr: "Comprendre l'ICE, le RC et l'IF d'une entreprise marocaine",
+        t_en: "Understanding a Moroccan company's ICE, RC and IF",
+        e_fr: "Trois identifiants, trois usages. On explique ce que chaque numéro signifie et où le retrouver sur une fiche Directo Maroc.",
+        e_en: "Three identifiers, three uses. We explain what each number means and where to find it on a Directo Maroc profile.",
+        b_fr: "L'ICE identifie l'entreprise au niveau national (9 chiffres pour l'entité, 6 pour l'établissement). Le RC est le numéro du registre de commerce au tribunal. L'IF est l'identifiant fiscal.",
+        b_en: "The ICE identifies the company nationally (9 digits for the entity, 6 for the establishment). The RC is the trade-register number at the court. The IF is the tax identifier." },
+      { cat: "cat_sector", date: "2026-06-24", read: 5,
+        t_fr: "Mobilité électrique : les bornes de recharge sortent de terre",
+        t_en: "Electric mobility: charging points are spreading",
+        e_fr: "Stations-service, centres commerciaux et flottes d'entreprise s'équipent progressivement sur l'axe Casablanca-Rabat.",
+        e_en: "Fuel stations, malls and corporate fleets are gradually equipping along the Casablanca-Rabat corridor.",
+        b_fr: "L'axe autoroutier entre les deux villes devient le premier corridor de recharge du pays. Les distributeurs d'énergie et les installateurs électriques s'y positionnent en priorité.",
+        b_en: "The motorway corridor between the two cities is becoming the country's first charging route. Energy distributors and electrical installers are positioning there first." },
+      { cat: "cat_export", date: "2026-06-05", read: 4,
+        t_fr: "Location de véhicules : un secteur porté par le tourisme et l'entreprise",
+        t_en: "Vehicle rental: a sector driven by tourism and business",
+        e_fr: "Entre courte durée pour les voyageurs et longue durée pour les flottes, les loueurs diversifient leurs offres.",
+        e_en: "Between short-term for travellers and long-term for fleets, rental firms are diversifying.",
+        b_fr: "Les aéroports et les quartiers d'affaires concentrent les agences. La location longue durée séduit de plus en plus les entreprises qui renoncent à posséder leur flotte.",
+        b_en: "Airports and business districts concentrate the agencies. Long-term rental increasingly appeals to companies giving up fleet ownership." }
+    ];
+
+    var CATS = ["all", "cat_market", "cat_sector", "cat_company", "cat_export"];
+
+    function fmtDate(d) { try { return new Date(d).toLocaleDateString(DM.lang === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { return d; } }
+
+    function renderFilters() {
+      document.getElementById("news-filters").innerHTML = CATS.map(function (c) {
+        var label = c === "all" ? DM.t("news_all") : DM.t(c);
+        return '<button class="chip' + (filter === c ? " is-active" : "") + '" data-cat="' + c + '">' + esc(label) + "</button>";
+      }).join("");
+      document.querySelectorAll("#news-filters .chip").forEach(function (b) {
+        b.addEventListener("click", function () { filter = b.getAttribute("data-cat"); renderFilters(); renderGrid(); });
+      });
+    }
+
+    function renderGrid() {
+      var L = DM.lang;
+      var list = ARTICLES.filter(function (a) { return filter === "all" || a.cat === filter; });
+      document.getElementById("news-grid").innerHTML = list.map(function (a, i) {
+        return '<article class="article-card" data-i="' + ARTICLES.indexOf(a) + '">' +
+          '<span class="article-card__cat">' + esc(DM.t(a.cat)) + "</span>" +
+          '<h3 class="article-card__title">' + esc(L === "fr" ? a.t_fr : a.t_en) + "</h3>" +
+          '<p class="article-card__excerpt">' + esc(L === "fr" ? a.e_fr : a.e_en) + "</p>" +
+          '<p class="article-card__excerpt article-body" style="display:none">' + esc(L === "fr" ? a.b_fr : a.b_en) + "</p>" +
+          '<div class="article-card__meta"><span>' + fmtDate(a.date) + " · " + a.read + " min</span>" +
+          '<span class="article-card__more" data-i18n="news_read">' + DM.t("news_read") + "</span></div></article>";
+      }).join("");
+      document.querySelectorAll("#news-grid .article-card").forEach(function (card) {
+        card.addEventListener("click", function () {
+          var body = card.querySelector(".article-body");
+          var more = card.querySelector(".article-card__more");
+          var open = body.style.display !== "none";
+          body.style.display = open ? "none" : "block";
+          more.textContent = open ? DM.t("news_read") : "−";
+        });
+      });
+    }
+
+    function boot() { renderFilters(); renderGrid(); }
+    if (document.readyState !== "loading") boot(); else document.addEventListener("DOMContentLoaded", boot);
+    DM.onLang(function () { DM.applyLang(); renderFilters(); renderGrid(); });
+  })();
+  </script>
+</body>
+</html>
