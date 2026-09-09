@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Directo Maroc — visite guidée 40 s</title>
+<title>Directo Maroc — visite guidée 45 s</title>
 <style>
   html, body { margin:0; padding:0; height:100%; background:#ffffff; overflow:hidden; }
   #stage { position:fixed; inset:0; }
@@ -19,6 +19,16 @@
           transform:scale(.3); }
   #ring.pulse { animation:pulse .5s ease-out; }
   @keyframes pulse { 0%{opacity:.9;transform:scale(.3)} 100%{opacity:0;transform:scale(1.5)} }
+
+  /* Menu déroulant reproduit (les <select> natifs ne s'ouvrent pas par script) */
+  .ddown { position:fixed; z-index:97; background:#fff; border:1px solid rgba(17,17,17,.16);
+           border-radius:12px; box-shadow:0 20px 46px -18px rgba(17,17,17,.38); padding:6px;
+           font:14px/1.45 "Inter Tight",-apple-system,system-ui,sans-serif; color:#141414;
+           max-height:300px; overflow:auto; opacity:0; transform:translateY(-6px);
+           transition:opacity .16s ease, transform .16s ease; }
+  .ddown.is-open { opacity:1; transform:none; }
+  .ddown__opt { padding:9px 12px; border-radius:8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .ddown__opt.is-hover { background:rgba(193,39,45,.10); color:#b31f26; font-weight:600; }
 
   #hint { position:fixed; right:10px; bottom:8px; z-index:100; font:11px/1.4 -apple-system,system-ui,sans-serif;
           color:rgba(0,0,0,.28); background:rgba(255,255,255,.7); padding:3px 8px; border-radius:6px; opacity:0;
@@ -43,7 +53,7 @@
   var cursor = document.getElementById("cursor");
   var ring = document.getElementById("ring");
 
-  var TOTAL = 40;
+  var TOTAL = 45;
   var t0 = 0, paused = false, pausedAt = 0, runToken = 0;
 
   function now() { return performance.now() / 1000; }
@@ -59,6 +69,7 @@
   function win() { return frame.contentWindow; }
   function doc() { return frame.contentDocument; }
   function q(sel) { try { return doc().querySelector(sel); } catch (e) { return null; } }
+  function all(sel) { try { return Array.prototype.slice.call(doc().querySelectorAll(sel)); } catch (e) { return []; } }
 
   function fireInput(el) { var w = win(); el.dispatchEvent(new w.Event("input", { bubbles: true })); }
   function fireChange(el) { var w = win(); el.dispatchEvent(new w.Event("change", { bubbles: true })); }
@@ -78,14 +89,13 @@
   async function pointAt(el, hold) {
     if (!el) return null;
     var p = centerOf(el); moveCursor(p.x, p.y);
-    await sleep(hold == null ? 560 : hold);
+    await sleep(hold == null ? 520 : hold);
     return p;
   }
-  async function clickEl(el) {
+  async function clickEl(el, hold) {
     if (!el) return;
-    var p = await pointAt(el); pulseAt(p.x, p.y); fireClick(el); await sleep(130);
+    var p = await pointAt(el, hold); pulseAt(p.x, p.y); fireClick(el); await sleep(120);
   }
-  // clic sur un lien : navigation réelle (pas de coupure) + attente du chargement
   async function clickLink(el) {
     if (!el) return;
     var p = await pointAt(el); pulseAt(p.x, p.y);
@@ -95,12 +105,41 @@
     el.click();
     await loaded;
   }
-  async function pickSelect(el, value, hold) {
-    if (!el) return;
-    await pointAt(el, hold || 420);
-    var p = centerOf(el); pulseAt(p.x, p.y);
+
+  /* Ouvre un menu déroulant fidèle au <select>, puis choisit une option */
+  async function openSelect(sel, value, speed) {
+    var el = q(sel); if (!el) return;
+    speed = speed || 1;
+    var p = await pointAt(el, 420 * speed); pulseAt(p.x, p.y);
+
+    var r = el.getBoundingClientRect();
+    var panel = document.createElement("div");
+    panel.className = "ddown";
+    panel.style.left = r.left + "px";
+    panel.style.top = (r.bottom + 5) + "px";
+    panel.style.minWidth = r.width + "px";
+    panel.innerHTML = Array.prototype.map.call(el.options, function (o) {
+      return '<div class="ddown__opt" data-v="' + String(o.value).replace(/"/g, "&quot;") + '">' + o.textContent + "</div>";
+    }).join("");
+    document.body.appendChild(panel);
+    requestAnimationFrame(function () { panel.classList.add("is-open"); });
+    await sleep(620 * speed);
+
+    var target = panel.querySelector('[data-v="' + String(value).replace(/"/g, "&quot;") + '"]');
+    if (target) {
+      target.scrollIntoView({ block: "nearest" });
+      await sleep(120);
+      var tr = target.getBoundingClientRect();
+      moveCursor(tr.left + 26, tr.top + tr.height / 2);
+      target.classList.add("is-hover");
+      await sleep(620 * speed);
+      pulseAt(tr.left + 26, tr.top + tr.height / 2);
+    }
+    await sleep(170);
+    panel.classList.remove("is-open");
+    setTimeout(function () { if (panel.parentNode) panel.remove(); }, 220);
     el.value = value; fireChange(el);
-    await sleep(130);
+    await sleep(140);
   }
 
   function scrollTo(y, ms) {
@@ -117,111 +156,120 @@
       }, step);
     });
   }
-  function yOf(sel, offset) {
+  /* place un élément au centre de l'écran (pour bien cadrer la carte) */
+  function centerY(sel) {
     var el = q(sel); if (!el) return 0;
     var d = doc(), s = (d.scrollingElement || d.documentElement).scrollTop;
-    return Math.max(0, s + el.getBoundingClientRect().top - (offset || 90));
+    var r = el.getBoundingClientRect(), vh = win().innerHeight;
+    return Math.max(0, s + r.top - Math.max(0, (vh - r.height) / 2));
   }
   function scrollMax() {
     var d = doc(); if (!d) return 0;
     var el = d.scrollingElement || d.documentElement;
     return Math.max(0, el.scrollHeight - win().innerHeight);
   }
+  /* le groupe de points le plus au nord = Rabat */
+  function northCluster() {
+    var els = all(".marker-cluster");
+    if (!els.length) return null;
+    els.sort(function (a, b) { return a.getBoundingClientRect().top - b.getBoundingClientRect().top; });
+    return els[0];
+  }
   async function type(el, text, perChar) {
     if (!el) return;
     el.focus();
     for (var i = 0; i < text.length; i++) {
       el.value = text.slice(0, i + 1); fireInput(el);
-      await sleep(perChar || 100);
+      await sleep(perChar || 90);
     }
   }
-  function go(src, token) {
+  function go(src) {
     return new Promise(function (resolve) {
       frame.onload = function () { frame.onload = null; setTimeout(resolve, 240); };
       frame.src = src;
     });
   }
 
-  /* =========================  LA VISITE — 40 s  ========================= */
+  /* =========================  LA VISITE — 45 s  ========================= */
   async function run() {
     var token = ++runToken;
     t0 = now();
     moveCursor(window.innerWidth * 0.52, window.innerHeight * 0.55);
 
-    await go("index.html", token);
+    await go("index.html");
 
-    /* 1 · Accueil (0 – 2,6 s) */
-    await at(1.2, token);
-    await scrollTo(60, 800);
+    /* 1 · Accueil (0 – 2,2 s) */
+    await at(1.0, token);
+    await scrollTo(60, 700);
 
-    /* 2 · Recherche instantanée (2,6 – 7,2 s) */
-    await at(2.6, token);
+    /* 2 · Recherche instantanée, sans temps mort (2,2 – 5,6 s) */
+    await at(2.2, token);
     var input = q("#hero-search");
-    await clickEl(input);
-    await type(input, "ONCF", 105);
-    await at(6.6, token);
+    await clickEl(input, 380);
+    await type(input, "ONCF", 90);
+    await at(5.4, token);
     if (input) { input.value = ""; fireInput(input); }
 
-    /* 3 · La carte, rapidement (7,2 – 12,2 s) */
-    await at(7.2, token);
-    await scrollTo(yOf("#carte", 40), 1500);
-    await at(9.5, token);
-    var zin = q(".leaflet-control-zoom-in");
-    if (zin) await clickEl(zin);
+    /* 3 · La carte, bien cadrée, zoom sur Rabat (5,6 – 13,4 s) */
+    await at(5.7, token);
+    await scrollTo(centerY(".map-shell"), 1500);
+    await at(8.4, token);
+    await clickEl(northCluster(), 480);          // on entre dans Rabat
     await at(10.6, token);
-    if (zin) await clickEl(zin);
-    await at(12.2, token);
+    await clickEl(northCluster(), 460);          // on descend au niveau des agences
+    await at(13.4, token);
 
-    /* 4 · On clique sur « Annuaire » dans le menu (12,2 – 14,6 s) */
+    /* 4 · Clic sur « Annuaire » dans le menu (13,4 – 15,6 s) */
     await clickLink(q('a[href="annuaire.html"]'));
-    await at(14.6, token);
+    await at(15.6, token);
 
-    /* 5 · On montre les tris et les filtres (14,6 – 18,6 s) */
-    await pickSelect(q("#dir-sort"), "size", 440);          // trier par taille
-    await at(16.4, token);
-    await pickSelect(q("#f-sector"), "Location de véhicules", 400);   // filtrer par secteur
-    await at(18.1, token);
-    await pickSelect(q("#f-sector"), "", 180);              // on remet tout
-    await at(18.6, token);
+    /* 5 · Les filtres, menus déroulants ouverts (15,6 – 24,4 s) */
+    await openSelect("#dir-sort", "size");                       // Trier par → Taille
+    await at(19.4, token);
+    await openSelect("#f-sector", "Location de véhicules");      // Secteur → 100 puis 9
+    await at(23.2, token);
+    await openSelect("#f-sector", "", 0.5);                      // retour à « Tous »
+    await at(24.4, token);
 
-    /* 6 · Défilement rapide de l'annuaire (18,6 – 21,0 s) */
-    await scrollTo(560, 950);
-    await at(20.1, token);
-    await scrollTo(0, 750);
+    /* 6 · Défilement de l'annuaire (24,4 – 26,9 s) */
+    await scrollTo(560, 900);
+    await at(26.0, token);
+    await scrollTo(0, 650);
 
-    /* 7 · On ouvre une fiche entreprise (21,0 – 22,8 s) */
-    await at(21.0, token);
-    await clickLink(q(".dir-row"));                          // 1re ligne = le plus gros effectif
-    await at(22.8, token);
+    /* 7 · Ouverture d'une fiche (26,9 – 28,4 s) */
+    await at(26.9, token);
+    await clickLink(q(".dir-row"));
+    await at(28.4, token);
 
-    /* 8 · LA FICHE, en entier — le cœur de la démo (22,8 – 31,8 s) */
+    /* 8 · LA FICHE, en entier (28,4 – 36,3 s) */
     var mx = scrollMax();
-    await scrollTo(mx * 0.28, 2300);
-    await at(25.8, token);
-    await scrollTo(mx * 0.58, 2300);
-    await at(28.8, token);
-    await scrollTo(mx * 0.94, 2400);
-    await at(31.4, token);
-    await scrollTo(0, 600);
+    await scrollTo(mx * 0.28, 2200);
+    await at(31.1, token);
+    await scrollTo(mx * 0.58, 2200);
+    await at(33.8, token);
+    await scrollTo(mx * 0.94, 2200);
+    await at(36.0, token);
+    await scrollTo(0, 550);
 
-    /* 9 · Actualités puis Classements, rapidement (31,8 – 35,4 s) */
-    await at(31.9, token);
+    /* 9 · Actualités puis Classements (36,3 – 39,4 s) */
+    await at(36.4, token);
     await clickLink(q('a[href="actualites.html"]'));
-    await at(33.7, token);
+    await at(37.9, token);
     await clickLink(q('a[href="classements.html"]'));
-    await at(35.4, token);
+    await at(39.4, token);
 
-    /* 10 · Ajouter mon entreprise (35,4 – 37,4 s) */
+    /* 10 · Ajouter mon entreprise + aperçu des champs (39,4 – 41,8 s) */
     await clickLink(q('a[href="ajouter.html"]'));
-    await at(37.4, token);
+    await scrollTo(700, 1500);   // on montre les champs du formulaire
 
-    /* 11 · Trois langues : FR → EN → Darija (37,4 – 40 s) */
+    /* 11 · Trois langues, lisiblement (41,8 – 45 s) */
+    await at(41.9, token);
     var en = q('.lang button[data-lang="en"]');
-    if (en) await clickEl(en);
-    await at(38.7, token);
+    if (en) await clickEl(en, 420);
+    await at(43.4, token);
     var ar = q('.lang button[data-lang="ar"]');
-    if (ar) await clickEl(ar);
-    await at(39.8, token);
+    if (ar) await clickEl(ar, 420);
+    await at(44.9, token);
     var fr = q('.lang button[data-lang="fr"]');
     if (fr) fireClick(fr);
 
