@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Directo Maroc — visite guidée 40 s</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#ffffff; overflow:hidden; }
+  #stage { position:fixed; inset:0; }
+  #frame { width:100%; height:100%; border:0; display:block; opacity:1; transition:opacity .22s ease; }
+  #frame.fading { opacity:0; }
+
+  /* Curseur simulé */
+  #cursor { position:fixed; left:0; top:0; width:26px; height:26px; z-index:99;
+            pointer-events:none; transform:translate(-3px,-3px);
+            transition:transform .55s cubic-bezier(.22,.61,.36,1); will-change:transform;
+            filter:drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+  #ring { position:fixed; left:0; top:0; width:34px; height:34px; margin:-17px 0 0 -17px; z-index:98;
+          border-radius:50%; border:2px solid rgba(193,39,45,.9); opacity:0; pointer-events:none;
+          transform:scale(.3); }
+  #ring.pulse { animation:pulse .5s ease-out; }
+  @keyframes pulse { 0%{opacity:.9;transform:scale(.3)} 100%{opacity:0;transform:scale(1.5)} }
+
+  /* Aide clavier, invisible à l'image */
+  #hint { position:fixed; right:10px; bottom:8px; z-index:100; font:11px/1.4 -apple-system,system-ui,sans-serif;
+          color:rgba(0,0,0,.28); background:rgba(255,255,255,.7); padding:3px 8px; border-radius:6px; opacity:0;
+          transition:opacity .2s; pointer-events:none; }
+  body:hover #hint { opacity:1; }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <iframe id="frame" src="index.html" title="Directo Maroc"></iframe>
+  </div>
+  <div id="ring"></div>
+  <svg id="cursor" viewBox="0 0 24 24" fill="none">
+    <path d="M5 2.5 19.5 11.2l-6.2 1.2-2.6 5.9z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/>
+  </svg>
+  <div id="hint">R = relancer · Espace = pause</div>
+
+<script>
+(function () {
+  "use strict";
+  var frame = document.getElementById("frame");
+  var cursor = document.getElementById("cursor");
+  var ring = document.getElementById("ring");
+
+  var TOTAL = 40;              // durée cible en secondes
+  var t0 = 0, paused = false, pausedAt = 0, runToken = 0;
+
+  /* ---------- utilitaires ---------- */
+  function now() { return performance.now() / 1000; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // attend jusqu'au repère t (en secondes depuis le début) -> garantit un minutage exact
+  async function at(sec, token) {
+    while (!paused && now() - t0 < sec) {
+      if (token !== runToken) throw "cancel";
+      await sleep(30);
+    }
+    while (paused) { await sleep(60); if (token !== runToken) throw "cancel"; }
+    if (token !== runToken) throw "cancel";
+  }
+  function win() { return frame.contentWindow; }
+  function doc() { return frame.contentDocument; }
+
+  function go(src, token) {
+    return new Promise(function (resolve) {
+      frame.classList.add("fading");
+      setTimeout(function () {
+        if (token !== runToken) return resolve();
+        frame.onload = function () {
+          frame.onload = null;
+          setTimeout(function () { frame.classList.remove("fading"); resolve(); }, 260);
+        };
+        frame.src = src;
+      }, 200);
+    });
+  }
+
+  function moveCursor(x, y) { cursor.style.transform = "translate(" + (x - 3) + "px," + (y - 3) + "px)"; }
+  function pulseAt(x, y) {
+    ring.style.left = x + "px"; ring.style.top = y + "px";
+    ring.classList.remove("pulse"); void ring.offsetWidth; ring.classList.add("pulse");
+  }
+  function centerOf(el) {
+    var r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  async function pointAt(el, hold) {
+    if (!el) return null;
+    var p = centerOf(el);
+    moveCursor(p.x, p.y);
+    await sleep(hold == null ? 620 : hold);
+    return p;
+  }
+  async function clickEl(el) {
+    if (!el) return;
+    var p = await pointAt(el);
+    pulseAt(p.x, p.y);
+    fireClick(el);
+    await sleep(140);
+  }
+  function q(sel) { try { return doc().querySelector(sel); } catch (e) { return null; } }
+
+  // Les constructeurs d'événements doivent venir de la fenêtre de l'iframe.
+  function fireInput(el) { var w = win(); el.dispatchEvent(new w.Event("input", { bubbles: true })); }
+  function fireClick(el) {
+    var w = win();
+    ["mousedown", "mouseup", "click"].forEach(function (t) {
+      el.dispatchEvent(new w.MouseEvent(t, { bubbles: true, cancelable: true, view: w }));
+    });
+  }
+
+  // défilement fluide maîtrisé (indépendant du navigateur)
+  function scrollTo(y, ms) {
+    return new Promise(function (resolve) {
+      var d = doc(), w = win();
+      if (!d || !w) return resolve();
+      var el = d.scrollingElement || d.documentElement;
+      var start = el.scrollTop, delta = y - start, t = 0, step = 16;
+      var timer = setInterval(function () {
+        t += step;
+        var k = Math.min(1, t / ms);
+        var e = k < .5 ? 2 * k * k : -1 + (4 - 2 * k) * k;   // ease in-out
+        el.scrollTop = start + delta * e;
+        if (k >= 1) { clearInterval(timer); resolve(); }
+      }, step);
+    });
+  }
+  function yOf(sel, offset) {
+    var el = q(sel); if (!el) return 0;
+    var d = doc(), s = (d.scrollingElement || d.documentElement).scrollTop;
+    return Math.max(0, s + el.getBoundingClientRect().top - (offset || 90));
+  }
+  async function type(el, text, perChar) {
+    if (!el) return;
+    el.focus();
+    for (var i = 0; i < text.length; i++) {
+      el.value = text.slice(0, i + 1);
+      fireInput(el);
+      await sleep(perChar || 95);
+    }
+  }
+
+  /* ---------- la visite (40 s) ---------- */
+  async function run() {
+    var token = ++runToken;
+    t0 = now();
+    moveCursor(window.innerWidth * 0.5, window.innerHeight * 0.62);
+
+    // 1) Accueil — héro « Mobilité · Casablanca & Rabat »
+    await go("index.html", token);
+    await at(1.6, token);
+    await scrollTo(70, 900);
+
+    // 2) Recherche instantanée : ONCF
+    await at(3.0, token);
+    var input = q("#hero-search");
+    await clickEl(input);
+    await type(input, "ONCF", 110);
+    await at(7.2, token);                     // on laisse lire le résultat
+
+    // 3) Chiffres clés
+    input.value = ""; fireInput(input);
+    await at(7.6, token);
+    await scrollTo(yOf(".stats"), 1100);
+    await at(9.6, token);
+
+    // 4) La carte : Casablanca + Rabat
+    await scrollTo(yOf("#carte", 40), 1400);
+    await at(12.3, token);
+    // clic sur une entreprise de la liste : la carte vole vers elle et l'aperçu s'ouvre
+    var item = q("#map-list-scroll .li-company");
+    if (item) await clickEl(item);
+    await at(17.2, token);
+
+    // 5) Fiche complète : ONCF
+    await go("entreprise.html?id=33", token);
+    await at(19.0, token);
+    await scrollTo(320, 1300);                 // informations juridiques
+    await at(21.2, token);
+    await scrollTo(1150, 1600);                // dirigeants + établissements
+    await at(23.6, token);
+
+    // 6) Annuaire : tableau, A→Z, filtres
+    await go("annuaire.html", token);
+    await at(25.2, token);
+    var letter = Array.prototype.filter.call(doc().querySelectorAll("#alpha-bar button"),
+      function (b) { return b.getAttribute("data-l") === "C"; })[0];
+    if (letter) await clickEl(letter);
+    await at(27.4, token);
+    await scrollTo(430, 1200);
+    await at(29.6, token);
+
+    // 7) Classements
+    await go("classements.html", token);
+    await at(31.4, token);
+    await scrollTo(230, 1100);
+    await at(34.2, token);
+
+    // 8) Trois langues : FR → EN → Darija (RTL)
+    await scrollTo(0, 700);
+    var en = q('.lang button[data-lang="en"]');
+    if (en) await clickEl(en);
+    await at(36.8, token);
+    var ar = q('.lang button[data-lang="ar"]');
+    if (ar) await clickEl(ar);
+    await at(39.4, token);
+
+    // retour au français pour la boucle suivante
+    var fr = q('.lang button[data-lang="fr"]');
+    if (fr) fireClick(fr);
+    await at(TOTAL, token);
+    if (token === runToken) run();             // boucle
+  }
+
+  /* ---------- commandes ---------- */
+  document.addEventListener("keydown", function (e) {
+    if (e.code === "Space") { e.preventDefault(); paused = !paused; if (!paused) t0 = now() - pausedAt; else pausedAt = now() - t0; }
+    if (e.key === "r" || e.key === "R") { paused = false; run().catch(function () {}); }
+  });
+
+  window.addEventListener("load", function () { setTimeout(function () { run().catch(function () {}); }, 400); });
+})();
+</script>
+</body>
+</html>
